@@ -10,10 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Cursor 3.11 (+2026-11-06 / desktop 3.31.15):** desktop pin **3.30.14 → 3.31.15** (download API 2026-11-22); `cli_changelog_date` **2026-08-26 → 2026-11-17**. Feature pin **3.11** / **2026-11-06**. Document IDE notes through **3.30** (MCP tool-description search) and CLI through **2026-11-17**. Enrich MCP tool descriptions so Cursor 3.30+/CLI description search can match by intent. Cursor-only.
-- **Claude Code target bumped to 2.1.332** (from 2.1.327) in `.claude-code-version`.
-  Covers the 2.1.328–2.1.332 delta, reviewed one release at a time. No
-  compatibility break for this server's HTTP or stdio transport. Several
-  documentation improvements adopted into
+- **Claude Code target bumped to 2.1.336** (from 2.1.327) in `.claude-code-version`.
+  The detailed release-by-release notes below cover 2.1.328–2.1.332.
+  The 2.1.333–2.1.336 follow-up was reviewed for compatibility only; this
+  pin does not represent a live transport-validation run. No server code
+  changes were needed. Several documentation improvements were added to
   [Troubleshooting](docs/user/troubleshooting.md), each tied to this server's
   actual transport and usage surface rather than added speculatively.
 
@@ -71,8 +72,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     servers not being attached when @-mentioned.** Same bucket as the
     existing 2.1.281 "MCP Apps UI resources" exclusion: this server declares
     `capabilities: { tools: {} }` only (`http.ts` / `stdio.ts`) and registers
-    no MCP resources, so there's nothing here to attach. Recorded as a future
-    opportunity below.
+    no MCP resources, so there's nothing here to attach. Exposing resources
+    would need a resource URI design and hosted-service API support.
   - **2.1.330's partial fix to Claude replying to its own commit-attribution
     reminder and ending a turn early, "where managed settings set the PR
     attribution line."** AGENTS.md requires the `Co-Authored-By` trailer on
@@ -88,10 +89,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     this repo's own agent policy files.
   - **2.1.332's beta "skills from MCP servers"** (surfaced as `server:skill`
     in the `/` menu) **and the 2.1.332 malformed-task-handle fix raising the
-    ID limit to 1,024 characters.** The skills beta is tracked as a future
-    opportunity below rather than guessed at while it's still beta and
-    unconfirmed against the pinned SDK; the task-handle fix is a no-op for a
-    stateless server that issues no task handles of its own.
+    ID limit to 1,024 characters.** The skills beta needs protocol and SDK
+    verification plus a hosted-service workflow decision; see [#89](https://github.com/ProductionMasterAI/production-master-mcp/issues/89).
+    The task-handle fix is a no-op for a stateless server that issues no task
+    handles of its own.
   - The remaining items across 2.1.328–2.1.332 (auto mode, Code Mode, and
     Bash/sandbox changes; Claude Desktop/Remote Control/VSCode/Claude
     Tag/Code Review/Cowork items; self-hosted-runner items; model-naming/
@@ -919,21 +920,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are ever observed to produce session behavior that diverges from what `.claude/skills/`
   alone would produce. Not adopted now — this task found no evidence of the problem, and a
   settings change without one would be speculative.
-- **MCP skills from MCP servers (Claude Code 2.1.332, beta).** Claude Code can now surface
-  a server's prompts as invocable skills (`server:skill` in the `/` menu). If this server's
-  pinned `@modelcontextprotocol/sdk@1.32.1` supports registering MCP prompts — not yet
-  confirmed here — a prompt such as "triage this investigation" could become a genuinely
-  useful user-invoked skill rather than only something the model reaches for via tool
-  calls. Not adopted now: it's a new primitive (`capabilities: { tools: {} }` in
-  `http.ts`/`stdio.ts` would need to grow a `prompts` capability), the feature is still
-  beta, and which workflows deserve a prompt is a product decision, not a nightly
-  pin-and-document bump.
-- **MCP resources, surfaced by the Claude Code 2.1.330 @-mention-attachment fix.** This
-  server exposes evidence and investigation state only as tool-call results. Registering
-  some of it as MCP resources instead (or in addition) would let a user @-mention an
-  investigation or a piece of evidence directly, but needs a design decision on a URI
-  scheme and coordination with what the hosted service's API can address by resource — out
-  of scope for this protocol-boundary repo without product sign-off from the service side.
 
 - **Claude Code target bumped to 2.1.274** (from 2.1.273) in `.claude-code-version`.
 
