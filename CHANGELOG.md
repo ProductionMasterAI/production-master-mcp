@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+- **Cursor 3.11 (+2026-11-06 / desktop 3.33.23):** desktop pin **3.32.10 → 3.33.23** (download API 2026-12-06); CLI changelog still **2026-11-19**. Feature pin **3.11** / **2026-11-06**. Document **3.33** chat-import skip-on-timeout and Cloud Agent week-of-2026-11-09 controls (per-env MCP allowlists useful for MCP clients; Always create PRs; `network-info`; Slack MCP sign-in). Tool descriptions remain enriched for description search. Cursor-only.
+
 - **Cursor 3.11 (+2026-11-06 / desktop 3.32.10):** desktop pin **3.31.15 → 3.32.10** (download API 2026-11-29); `cli_changelog_date` **2026-11-17 → 2026-11-19**. Feature pin **3.11** / **2026-11-06**. Document IDE notes through **3.31** (mcp.json file+line errors; fewer malformed MCP arg failures; cloud MCP allowlist blocked state) and CLI 2026-11-19. Tool descriptions remain enriched for description search. Cursor-only.
 
 
