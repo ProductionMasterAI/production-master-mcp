@@ -1,10 +1,25 @@
+import { readFileSync } from 'node:fs';
 import { createServer as createNodeServer, type Server as NodeServer } from 'node:http';
 import { AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import {
+  Client as ModernClient,
+  StreamableHTTPClientTransport as ModernHTTPClientTransport,
+} from '@modelcontextprotocol/client';
+// The 1.x SDK is kept as a dev dependency for one reason: it is a real
+// 2025-11-25 (`initialize`-handshake) client, the kind already deployed.
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { wireToolName } from '@production-master/mcp-tool-contract';
 import { createHttpServer } from './http.js';
+
+/** Snapshot tools minus `execution`, the field the 2026-07-28 revision removed. */
+function snapshotToolsForModernEra(): unknown[] {
+  const tools = JSON.parse(
+    readFileSync(new URL('./__snapshots__/tool-surface.json', import.meta.url), 'utf8'),
+  ) as Array<Record<string, unknown>>;
+  return tools.map(({ execution: _execution, ...rest }) => rest);
+}
 
 /**
  * Seam test for the Streamable HTTP transport. This does not call any
@@ -119,5 +134,79 @@ describe('Streamable HTTP transport (seam)', () => {
     } finally {
       await client.close();
     }
+  });
+
+  it('refuses an unknown tool name with an error, never an empty success', async () => {
+    const client = new Client({ name: 'seam-test-client', version: '0.0.0' });
+    const transport = new StreamableHTTPClientTransport(mcpUrl, {
+      requestInit: { headers: { authorization: 'Bearer test-session-jwt' } },
+    });
+    await client.connect(transport);
+    try {
+      await expect(client.callTool({ name: 'investigation.no_such_tool', arguments: {} })).rejects.toThrow(
+        /not found/,
+      );
+      expect(upstreamRequests).toHaveLength(0);
+    } finally {
+      await client.close();
+    }
+  });
+
+  describe('2026-07-28 client (server/discover, per-request envelope)', () => {
+    async function connectModern(): Promise<ModernClient> {
+      const client = new ModernClient(
+        { name: 'seam-test-client', version: '0.0.0' },
+        { versionNegotiation: { mode: { pin: '2026-07-28' } } },
+      );
+      await client.connect(
+        new ModernHTTPClientTransport(mcpUrl, {
+          requestInit: { headers: { authorization: 'Bearer test-session-jwt' } },
+        }),
+      );
+      return client;
+    }
+
+    it('negotiates 2026-07-28 and lists the same tools as the 2025 snapshot', async () => {
+      const client = await connectModern();
+      try {
+        expect(client.getNegotiatedProtocolVersion()).toBe('2026-07-28');
+        const { tools } = await client.listTools();
+        expect(tools).toEqual(snapshotToolsForModernEra());
+      } finally {
+        await client.close();
+      }
+    });
+
+    it('calls a real tool end-to-end with the bearer forwarded unmodified', async () => {
+      const client = await connectModern();
+      try {
+        const result = await client.callTool({
+          name: wireToolName('get_summary'),
+          arguments: { investigationId: 'inv-1' },
+        });
+        expect(result.isError).not.toBe(true);
+        const text = (result.content as Array<{ type: string; text?: string }>)[0]?.text ?? '';
+        expect(JSON.parse(text)).toMatchObject({ investigationId: 'inv-1', status: 'complete' });
+        expect(upstreamRequests).toHaveLength(1);
+        expect(upstreamRequests[0]?.authorization).toBe('Bearer test-session-jwt');
+      } finally {
+        await client.close();
+      }
+    });
+
+    it('reports an upstream failure as a distinguishable tool error, as on the 2025 path', async () => {
+      const client = await connectModern();
+      try {
+        const result = await client.callTool({
+          name: wireToolName('get_summary'),
+          arguments: { investigationId: 'missing' },
+        });
+        expect(result.isError).toBe(true);
+        const text = (result.content as Array<{ type: string; text?: string }>)[0]?.text ?? '';
+        expect(JSON.parse(text)).toMatchObject({ error: 'upstream_not_found', status: 404 });
+      } finally {
+        await client.close();
+      }
+    });
   });
 });

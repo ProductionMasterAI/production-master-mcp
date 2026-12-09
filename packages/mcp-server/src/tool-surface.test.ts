@@ -18,7 +18,9 @@ import { createHttpServer } from './http.js';
  * also cannot drift from each other.
  *
  * The handshake is the 2025-11-25 one, which every server version here
- * speaks. Newer-revision clients are covered in `protocol-eras.test.ts`.
+ * speaks. 2026-07-28 clients are covered in `http.test.ts` and
+ * `stdio.test.ts`, against this same snapshot minus the one field that
+ * revision removed (`execution`).
  */
 
 const SNAPSHOT = './__snapshots__/tool-surface.json';

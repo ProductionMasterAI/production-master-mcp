@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+- **MCP SDK v2:** `packages/mcp-server` moves from `@modelcontextprotocol/sdk` 1.32 to `@modelcontextprotocol/server` 2.5 (with `@modelcontextprotocol/node`); both transports now also serve `2026-07-28` clients, and the tool surface 2025-11-25 clients see is byte-for-byte unchanged (snapshot-tested over HTTP and stdio). An unknown tool name now fails as a JSON-RPC `-32602` error instead of an `isError` result, and `startStdioServer()` resolves to the SDK's stdio handle instead of an `McpServer`.
+
 - **CI: pin/changelog agreement check.** `npm run lint` now runs `scripts/check-pin-changelog.mjs`, which fails unless the newest Claude Code entry (and the newest Cursor entry) in `[Unreleased]`, or the newest release section if `[Unreleased]` has none, names the exact version in `.claude-code-version` (and `.cursor-version`'s `desktop_cli`) as its bump target. A pin can no longer move without its changelog entry.
 
 - **Cursor 3.11 (+2026-11-06 / desktop 3.33.23):** desktop pin **3.32.10 → 3.33.23** (download API 2026-12-06); CLI changelog still **2026-11-19**. Feature pin **3.11** / **2026-11-06**. Document **3.33** chat-import skip-on-timeout and Cloud Agent week-of-2026-11-09 controls (per-env MCP allowlists useful for MCP clients; Always create PRs; `network-info`; Slack MCP sign-in). Tool descriptions remain enriched for description search. Cursor-only.

@@ -6,6 +6,10 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { Client as ModernClient } from '@modelcontextprotocol/client';
+import { StdioClientTransport as ModernStdioClientTransport } from '@modelcontextprotocol/client/stdio';
+// The 1.x SDK is kept as a dev dependency for one reason: it is a real
+// 2025-11-25 (`initialize`-handshake) client, the kind already deployed.
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { wireToolName } from '@production-master/mcp-tool-contract';
@@ -173,6 +177,42 @@ describe('stdio transport (seam)', () => {
       );
     } finally {
       child.kill();
+    }
+  }, 30_000);
+
+  it('a 2026-07-28 client negotiates the new revision, lists the same tools and calls one', async () => {
+    const client = new ModernClient(
+      { name: 'seam-test-client', version: '0.0.0' },
+      { versionNegotiation: { mode: { pin: '2026-07-28' } } },
+    );
+    const transport = new ModernStdioClientTransport({
+      command: process.execPath,
+      args: [binPath],
+      env: {
+        PATH: process.env.PATH ?? '',
+        PM_SESSION_JWT: 'test-session-jwt',
+        PM_API_URL: `http://127.0.0.1:${upstreamPort}`,
+      },
+    });
+    await client.connect(transport);
+    try {
+      expect(client.getNegotiatedProtocolVersion()).toBe('2026-07-28');
+      const snapshot = JSON.parse(
+        readFileSync(new URL('./__snapshots__/tool-surface.json', import.meta.url), 'utf8'),
+      ) as Array<Record<string, unknown>>;
+      // Minus `execution`, the field the 2026-07-28 revision removed from the wire.
+      const { tools } = await client.listTools();
+      expect(tools).toEqual(snapshot.map(({ execution: _execution, ...rest }) => rest));
+
+      const result = await client.callTool({
+        name: wireToolName('get_summary'),
+        arguments: { investigationId: 'inv-1' },
+      });
+      expect(result.isError).not.toBe(true);
+      expect(upstreamRequests).toHaveLength(1);
+      expect(upstreamRequests[0]?.authorization).toBe('Bearer test-session-jwt');
+    } finally {
+      await client.close();
     }
   }, 30_000);
 

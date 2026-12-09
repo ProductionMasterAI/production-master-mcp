@@ -21,7 +21,7 @@ function atLeast(version: string, min: [number, number, number]): boolean {
 }
 
 describe('zod resolution (GHSA-mrhx-c7xc-m3w5)', () => {
-  for (const entry of ['@production-master/mcp-tool-contract', '@modelcontextprotocol/sdk/package.json']) {
+  for (const entry of ['@production-master/mcp-tool-contract', '@modelcontextprotocol/server']) {
     it(`${entry} resolves a patched zod (>= 4.6.6)`, () => {
       const version = resolvedZodVersion(entry);
       expect(atLeast(version, [4, 6, 6]), `zod ${version}`).toBe(true);
