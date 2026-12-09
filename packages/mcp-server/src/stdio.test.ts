@@ -1,8 +1,9 @@
 import { createServer as createNodeServer, type Server as NodeServer } from 'node:http';
 import { AddressInfo } from 'node:net';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -24,6 +25,24 @@ const packageJsonVersion = (
  * wire a local MCP host (Claude Desktop, Cursor) speaks. Only the upstream
  * `/v1/*` REST API is a stand-in.
  */
+/**
+ * Recursively sorts object keys. Key order in a JSON object carries no
+ * meaning (and SDKs differ in it); array order — the tool order, a schema's
+ * `required` list — is kept, because it is part of what a client sees.
+ */
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value !== null && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.keys(record)
+        .sort()
+        .map((key) => [key, canonical(record[key])]),
+    );
+  }
+  return value;
+}
+
 describe('stdio transport (seam)', () => {
   let upstream: NodeServer;
   let upstreamRequests: Array<{ path: string; authorization?: string }>;
@@ -105,6 +124,55 @@ describe('stdio transport (seam)', () => {
       expect(upstreamRequests[0]?.authorization).toBe('Bearer test-session-jwt');
     } finally {
       await client.close();
+    }
+  }, 30_000);
+
+  it('tools/list over raw stdio matches the committed tool-surface snapshot', async () => {
+    // SDK-free client side, mirroring the HTTP half in `tool-surface.test.ts`:
+    // both transports compare against the one snapshot taken on main before the
+    // server's SDK changed. A cursor would mean an unfollowed second page.
+    const child = spawn(process.execPath, [binPath], {
+      env: {
+        PATH: process.env.PATH,
+        PM_SESSION_JWT: 'tool-surface-snapshot',
+        PM_API_URL: `http://127.0.0.1:${upstreamPort}`,
+      },
+    });
+    const pending = new Map<number, (message: { result?: unknown }) => void>();
+    createInterface({ input: child.stdout }).on('line', (line) => {
+      const message = JSON.parse(line) as { id?: number; result?: unknown };
+      if (typeof message.id === 'number') pending.get(message.id)?.(message);
+    });
+    const request = (body: { id: number }) =>
+      new Promise<{ result?: unknown }>((resolve) => {
+        pending.set(body.id, resolve);
+        child.stdin.write(`${JSON.stringify(body)}\n`);
+      });
+    try {
+      const init = (await request({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'initialize',
+        params: {
+          protocolVersion: '2025-11-25',
+          capabilities: {},
+          clientInfo: { name: 'tool-surface-snapshot', version: '0.0.0' },
+        },
+      } as { id: number })) as { result: { protocolVersion: string } };
+      expect(init.result.protocolVersion).toBe('2025-11-25');
+      child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`);
+      const { result } = (await request({
+        jsonrpc: '2.0',
+        id: 2,
+        method: 'tools/list',
+        params: {},
+      } as { id: number })) as { result: { tools: unknown[]; nextCursor?: string } };
+      expect(result.nextCursor).toBeUndefined();
+      await expect(`${JSON.stringify(canonical(result.tools), null, 2)}\n`).toMatchFileSnapshot(
+        './__snapshots__/tool-surface.json',
+      );
+    } finally {
+      child.kill();
     }
   }, 30_000);
 
