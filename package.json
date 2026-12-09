@@ -14,7 +14,8 @@
   },
   "scripts": {
     "build": "bash scripts/run-workspaces.sh build",
-    "lint": "bash scripts/run-workspaces.sh lint",
+    "lint": "npm run check:pin-changelog && bash scripts/run-workspaces.sh lint",
+    "check:pin-changelog": "node scripts/check-pin-changelog.mjs",
     "typecheck": "bash scripts/run-workspaces.sh typecheck",
     "test": "vitest run",
     "test:workspaces": "bash scripts/run-workspaces.sh test",
