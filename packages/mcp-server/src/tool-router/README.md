@@ -5,6 +5,10 @@ It maps `investigation.*` MCP tool calls onto the Production Master hosted servi
 public `/v1/*` REST API, validating arguments against the shared
 `@production-master/mcp-tool-contract` and forwarding the caller's bearer token opaquely.
 
+It also fetches the hosted service's skills feed (`skills-feed.ts`, `GET /v1/mcp/skills`)
+with the caller's bearer, verifies every file's digest and size, and caches the result
+per caller; `../register-skills.ts` serves it over the MCP Skills extension.
+
 It makes no authorization decisions of its own — the hosted service is the sole authority
 on identity and scope — and it never stores, logs, or echoes back the forwarded token.
 

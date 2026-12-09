@@ -13,6 +13,13 @@ import { StdioClientTransport as ModernStdioClientTransport } from '@modelcontex
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { wireToolName } from '@production-master/mcp-tool-contract';
+import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
+import {
+  closedPort,
+  feedPayload,
+  startSkillsUpstream,
+  type SkillsUpstream,
+} from './__fixtures__/skills-upstream.js';
 
 const packageRoot = fileURLToPath(new URL('..', import.meta.url));
 const repoRoot = path.resolve(packageRoot, '..', '..');
@@ -226,4 +233,145 @@ describe('stdio transport (seam)', () => {
     });
     await expect(client.connect(transport)).rejects.toBeTruthy();
   }, 30_000);
+  /**
+   * Served skills over a real spawned stdio process: the same seam as
+   * `skills-seam.test.ts` (HTTP), against the same 127.0.0.1 stand-in for
+   * the hosted `GET /v1/mcp/skills`. The bearer is the process's
+   * `PM_SESSION_JWT`, so each test spawns with its own.
+   */
+  describe('served skills (seam)', () => {
+    let skillsUpstream: SkillsUpstream;
+
+    beforeAll(async () => {
+      skillsUpstream = await startSkillsUpstream();
+    });
+
+    afterAll(async () => {
+      await skillsUpstream.close();
+    });
+
+    afterEach(() => {
+      skillsUpstream.requests.length = 0;
+    });
+
+    async function connectModern(bearer: string, apiUrl = skillsUpstream.url): Promise<ModernClient> {
+      const client = new ModernClient(
+        { name: 'skills-seam-client', version: '0.0.0' },
+        { versionNegotiation: { mode: { pin: '2026-07-28' } } },
+      );
+      await client.connect(
+        new ModernStdioClientTransport({
+          command: process.execPath,
+          args: [binPath],
+          env: { PATH: process.env.PATH ?? '', PM_SESSION_JWT: bearer, PM_API_URL: apiUrl },
+        }),
+      );
+      return client;
+    }
+
+    it('lists and reads exactly the entries, digests and bytes the upstream served', async () => {
+      const payload = feedPayload();
+      const client = await connectModern('stdio-seam-ok');
+      try {
+        expect(client.getNegotiatedProtocolVersion()).toBe('2026-07-28');
+        expect(client.getServerCapabilities()?.extensions?.['io.modelcontextprotocol/skills']).toEqual({});
+        const skills = new SkillsClient(client);
+        const listing = await skills.list();
+        expect(listing.ttlMs).toBe(300_000);
+        expect(listing.cacheScope).toBe('private');
+        expect(listing.skills.map(({ uri, resources }) => ({ uri, resources }))).toEqual(
+          payload.skills.map((skill) => ({
+            uri: `${payload.baseUri}${skill.path}/SKILL.md`,
+            resources: skill.files
+              .map((file) => ({
+                uri: `${payload.baseUri}${skill.path}/${file.path}`,
+                digest: `sha256:${file.sha256}`,
+                size: file.size,
+              }))
+              .sort((a, b) => (a.uri < b.uri ? -1 : 1)),
+          })),
+        );
+        for (const [index, entry] of listing.skills.entries()) {
+          for (const file of payload.skills[index]!.files) {
+            const read = await skills.read(entry, file.path);
+            expect(read.verified).toBe(true);
+            expect(Buffer.from(read.bytes).equals(Buffer.from(file.text, 'utf8'))).toBe(true);
+          }
+        }
+        expect(skillsUpstream.feedRequests()).toEqual([
+          { method: 'GET', path: '/v1/mcp/skills', authorization: 'Bearer stdio-seam-ok' },
+        ]);
+      } finally {
+        await client.close();
+      }
+    }, 30_000);
+
+    it('positive control: one corrupted byte upstream is refused, and tools/list still works', async () => {
+      const client = await connectModern('stdio-seam-corrupt');
+      try {
+        const failure = await new SkillsClient(client).list().catch((error: unknown) => error);
+        expect(failure).toMatchObject({ code: -32603, data: { error: 'upstream_invalid_response', status: 502 } });
+        expect(String((failure as Error).message)).toMatch(/sha256 does not match its bytes/);
+        expect((await client.listTools()).tools).toHaveLength(20);
+      } finally {
+        await client.close();
+      }
+    }, 30_000);
+
+    it('maps an upstream 401 and 503 to upstream_* errors, never an empty list', async () => {
+      for (const [bearer, data] of [
+        ['stdio-seam-unauthorized', { error: 'upstream_unauthorized', status: 401 }],
+        ['stdio-seam-unavailable', { error: 'upstream_failed', status: 503 }],
+      ] as const) {
+        const client = await connectModern(bearer);
+        try {
+          const failure = await new SkillsClient(client).list().catch((error: unknown) => error);
+          expect(failure).toMatchObject({ code: -32603, data });
+          expect(JSON.stringify(failure)).not.toContain(bearer);
+          expect((await client.listTools()).tools).toHaveLength(20);
+        } finally {
+          await client.close();
+        }
+      }
+    }, 30_000);
+
+    it('an unreachable upstream fails skills/list with upstream_unreachable', async () => {
+      const client = await connectModern('stdio-seam-unreachable', `http://127.0.0.1:${await closedPort()}`);
+      try {
+        const failure = await new SkillsClient(client).list().catch((error: unknown) => error);
+        expect(failure).toMatchObject({ code: -32603, data: { error: 'upstream_unreachable', status: 502 } });
+        expect((await client.listTools()).tools).toHaveLength(20);
+      } finally {
+        await client.close();
+      }
+    }, 30_000);
+
+    it('a 2025-11-25 initialize is byte-identical to the M1 snapshot and fetches no feed', async () => {
+      const child = spawn(process.execPath, [binPath], {
+        env: { PATH: process.env.PATH, PM_SESSION_JWT: 'stdio-seam-legacy', PM_API_URL: skillsUpstream.url },
+      });
+      try {
+        const line = await new Promise<string>((resolve) => {
+          createInterface({ input: child.stdout }).once('line', resolve);
+          child.stdin.write(
+            `${JSON.stringify({
+              jsonrpc: '2.0',
+              id: 1,
+              method: 'initialize',
+              params: {
+                protocolVersion: '2025-11-25',
+                capabilities: {},
+                clientInfo: { name: 'tool-surface-snapshot', version: '0.0.0' },
+              },
+            })}\n`,
+          );
+        });
+        const body = line.replace(`"version":"${packageJsonVersion}"`, '"version":"<package-version>"');
+        await expect(`${body}\n`).toMatchFileSnapshot('./__snapshots__/initialize-2025-11-25.json');
+        expect(skillsUpstream.feedRequests()).toHaveLength(0);
+      } finally {
+        child.kill();
+      }
+    }, 30_000);
+  });
 });

@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+- **Served skills (2026-07-28 clients):** both transports now serve the hosted service's skills over the MCP Skills extension, fetched per request from `GET /v1/mcp/skills` with the caller's bearer, every file's `sha256`/size re-verified, cached per caller for at most `max-age` (revalidated with `ETag`). Failures surface as `upstream_*` errors on `skills/list`, never an empty list; 2025-11-25 clients' `initialize` and `tools/list` are unchanged. No skill text ships in this package.
+
 - **MCP SDK v2:** `packages/mcp-server` moves from `@modelcontextprotocol/sdk` 1.32 to `@modelcontextprotocol/server` 2.5 (with `@modelcontextprotocol/node`); both transports now also serve `2026-07-28` clients, and the tool surface 2025-11-25 clients see is byte-for-byte unchanged (snapshot-tested over HTTP and stdio). An unknown tool name now fails as a JSON-RPC `-32602` error instead of an `isError` result, and `startStdioServer()` resolves to the SDK's stdio handle instead of an `McpServer`.
 
 - **CI: pin/changelog agreement check.** `npm run lint` now runs `scripts/check-pin-changelog.mjs`, which fails unless the newest Claude Code entry (and the newest Cursor entry) in `[Unreleased]`, or the newest release section if `[Unreleased]` has none, names the exact version in `.claude-code-version` (and `.cursor-version`'s `desktop_cli`) as its bump target. A pin can no longer move without its changelog entry.
