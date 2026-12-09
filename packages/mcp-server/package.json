@@ -27,7 +27,8 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.1",
+    "@modelcontextprotocol/node": "^2.1.2",
+    "@modelcontextprotocol/server": "^2.5.0",
     "@production-master/mcp-tool-contract": "^0.2.0",
     "zod": "^4.6.6"
   },
@@ -53,5 +54,9 @@
   },
   "files": [
     "dist"
-  ]
+  ],
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.5.0",
+    "@modelcontextprotocol/sdk": "^1.32.2"
+  }
 }

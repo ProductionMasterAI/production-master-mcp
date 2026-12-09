@@ -1,8 +1,13 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { toNodeHandler } from '@modelcontextprotocol/node';
+import {
+  createMcpHandler,
+  isLegacyRequest,
+  McpServer,
+  WebStandardStreamableHTTPServerTransport,
+} from '@modelcontextprotocol/server';
 import { scrubToken } from './tool-router/index.js';
-import { registerInvestigationTools } from './register-tools.js';
+import { registerInvestigationTools, type ToolCallContext } from './register-tools.js';
 import { getHttpPort, HTTP_HOST } from './config.js';
 import { PACKAGE_VERSION } from './version.js';
 
@@ -19,14 +24,53 @@ function bearerFromHeader(header: string | string[] | undefined): string | null 
   return token || null;
 }
 
+const INTERNAL_ERROR_BODY = JSON.stringify({
+  jsonrpc: '2.0',
+  error: { code: -32603, message: 'Internal server error' },
+  id: null,
+});
+
+function buildServer(context: ToolCallContext): McpServer {
+  const server = new McpServer(
+    { name: 'production-master-mcp', version: PACKAGE_VERSION },
+    { capabilities: { tools: {} } },
+  );
+  registerInvestigationTools(server, context);
+  return server;
+}
+
+/**
+ * Serves one 2025-era (`initialize`-handshake) request: a fresh server and a
+ * stateless transport answering with a plain JSON body, exactly as this
+ * endpoint answered before the SDK v2 move. Hand-wired rather than the SDK's
+ * own stateless fallback because that one always answers over SSE.
+ */
+async function serveLegacy(request: Request, context: ToolCallContext): Promise<Response> {
+  const server = buildServer(context);
+  const transport = new WebStandardStreamableHTTPServerTransport({
+    sessionIdGenerator: undefined,
+    enableJsonResponse: true,
+  });
+  try {
+    await server.connect(transport);
+    return await transport.handleRequest(request);
+  } finally {
+    void transport.close();
+    void server.close();
+  }
+}
+
 /**
  * Handles one `POST /mcp` request. Stateless (AD-23 B3, mirroring the hosted
- * service's own standard-MCP route): a fresh `McpServer` + transport is
- * built per request rather than kept between requests, because every
- * request already carries full identity via its own bearer — there is
- * nothing to keep in a session. The bearer is read directly off this
- * request's `Authorization` header and never touches disk, a log line, or
- * any other request's closure.
+ * service's own standard-MCP route): a fresh `McpServer` is built per request
+ * rather than kept between requests, because every request already carries
+ * full identity via its own bearer — there is nothing to keep in a session.
+ * The bearer is read directly off this request's `Authorization` header and
+ * never touches disk, a log line, or any other request's closure.
+ *
+ * Both protocol eras share the one tool registration: a 2026-07-28 request
+ * (per-request `_meta` envelope, `server/discover`) goes to the SDK's
+ * `createMcpHandler`, and a 2025-era request to {@link serveLegacy}.
  */
 async function handleMcpPost(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const bearer = bearerFromHeader(req.headers.authorization);
@@ -37,42 +81,52 @@ async function handleMcpPost(req: IncomingMessage, res: ServerResponse): Promise
   }
   const idemHeader = req.headers['idempotency-key'];
   const idempotencyKey = typeof idemHeader === 'string' ? idemHeader : undefined;
+  const context: ToolCallContext = { bearer, idempotencyKey };
 
-  const server = new McpServer(
-    { name: 'production-master-mcp', version: PACKAGE_VERSION },
-    { capabilities: { tools: {} } },
-  );
-  registerInvestigationTools(server, { bearer, idempotencyKey });
+  // Reported here, where the bearer is in scope, rather than in the caller:
+  // this is the only frame that can scrub it out of a message originating in
+  // the SDK. Nothing about the request other than its method and path is
+  // logged — never the headers, which is where the token lives.
+  const report = (error: unknown): void => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`production-master-mcp: POST /mcp failed: ${scrubToken(message, bearer)}`);
+  };
 
-  const transport = new StreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
+  const modern = createMcpHandler(() => buildServer(context), {
+    legacy: 'reject',
+    onerror: report,
   });
   res.on('close', () => {
-    void transport.close();
-    void server.close();
+    void modern.close();
   });
+
+  const handle = toNodeHandler(
+    {
+      fetch: async (request) => {
+        try {
+          return (await isLegacyRequest(request))
+            ? await serveLegacy(request, context)
+            : await modern.fetch(request);
+        } catch (error: unknown) {
+          report(error);
+          return new Response(INTERNAL_ERROR_BODY, {
+            status: 500,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+      },
+    },
+    { onerror: report },
+  );
   try {
-    await server.connect(transport);
-    await transport.handleRequest(req, res);
+    await handle(req, res);
   } catch (error: unknown) {
-    // Caught here, where the bearer is in scope, rather than in the caller:
-    // this is the only frame that can scrub it out of a message originating
-    // in the transport. Nothing about the request other than its method and
-    // path is logged — never the headers, which is where the token lives.
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(
-      `production-master-mcp: POST /mcp failed: ${scrubToken(message, bearer)}`,
-    );
+    // Writing the response can still fail after the handler answered; keep
+    // it in this frame so the caller's unscrubbed backstop never sees it.
+    report(error);
     if (!res.headersSent) {
       res.writeHead(500, { 'content-type': 'application/json' });
-      res.end(
-        JSON.stringify({
-          jsonrpc: '2.0',
-          error: { code: -32603, message: 'Internal server error' },
-          id: null,
-        }),
-      );
+      res.end(INTERNAL_ERROR_BODY);
     }
   }
 }
@@ -126,13 +180,7 @@ export function createHttpServer(): Server {
         console.error(`production-master-mcp: /mcp request rejected: ${message}`);
         if (!res.headersSent) {
           res.writeHead(500, { 'content-type': 'application/json' });
-          res.end(
-            JSON.stringify({
-              jsonrpc: '2.0',
-              error: { code: -32603, message: 'Internal server error' },
-              id: null,
-            }),
-          );
+          res.end(INTERNAL_ERROR_BODY);
         }
       });
       return;

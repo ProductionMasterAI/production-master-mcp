@@ -1,5 +1,8 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import {
+  McpServer,
+  type CallToolResult,
+  type StandardSchemaWithJSON,
+} from '@modelcontextprotocol/server';
 import {
   INVESTIGATION_MCP_TOOLS,
   investigationMcpToolSchemas,
@@ -19,6 +22,26 @@ function toolErrorResult(payload: Record<string, unknown>): CallToolResult {
 }
 
 /**
+ * Serves `schema` with the JSON Schema dialect SDK v1 advertised: draft-07.
+ * SDK v2 asks every schema for draft 2020-12 instead, which would change the
+ * `$schema` of all 20 tools in `tools/list`. Only the advertised dialect is
+ * pinned — the schema itself, and the validation of every call against it,
+ * stay the shared contract's own (`validate` is the contract schema's).
+ */
+function servedAsDraft07(schema: StandardSchemaWithJSON): StandardSchemaWithJSON {
+  const standard = schema['~standard'];
+  return {
+    '~standard': {
+      ...standard,
+      jsonSchema: {
+        input: (options) => standard.jsonSchema.input({ ...options, target: 'draft-07' }),
+        output: (options) => standard.jsonSchema.output({ ...options, target: 'draft-07' }),
+      },
+    },
+  };
+}
+
+/**
  * Registers all 20 `investigation.*` tools from the shared contract package
  * onto `server`, each one delegating to {@link routeInvestigationTool}. One
  * definition shared by both transports (HTTP and stdio) — see `http.ts` /
@@ -28,7 +51,7 @@ export function registerInvestigationTools(server: McpServer, context: ToolCallC
   for (const shortName of INVESTIGATION_MCP_TOOLS) {
     const name = wireToolName(shortName);
     const schema = investigationMcpToolSchemas[shortName];
-    server.registerTool(
+    const tool = server.registerTool(
       name,
       {
         description:
@@ -36,7 +59,7 @@ export function registerInvestigationTools(server: McpServer, context: ToolCallC
           `(short name ${shortName}): start, list, update, or inspect incident ` +
           `investigations and evidence over the public API. Auth is opaque bearer ` +
           `pass-through; this server holds no credentials and never runs model logic.`,
-        inputSchema: schema,
+        inputSchema: servedAsDraft07(schema),
       },
       async (args): Promise<CallToolResult> => {
         let result;
@@ -71,5 +94,10 @@ export function registerInvestigationTools(server: McpServer, context: ToolCallC
         return { content: [{ type: 'text', text: JSON.stringify(result.content) }] };
       },
     );
+    // SDK v1 listed every tool with `execution.taskSupport: 'forbidden'` (none
+    // of these tools runs as a task); v2 omits it. Set explicitly so 2025-era
+    // clients see the same listing. The SDK's 2026-07-28 codec drops this
+    // field itself, since that revision removed it from the wire.
+    tool.execution = { taskSupport: 'forbidden' };
   }
 }

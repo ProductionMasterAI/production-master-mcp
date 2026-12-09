@@ -1,0 +1,572 @@
+[
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.get_summary\" (short name get_summary): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "investigationId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "investigationId"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.get_summary"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.list_evidence\" (short name list_evidence): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "filter": {
+          "properties": {
+            "phaseId": {
+              "type": "string"
+            },
+            "sinceSeq": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "investigationId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "investigationId"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.list_evidence"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.get_evidence\" (short name get_evidence): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "evidenceId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidenceId"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.get_evidence"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.list_hypotheses\" (short name list_hypotheses): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "investigationId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "proposed",
+            "tested",
+            "declined",
+            "confirmed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "investigationId"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.list_hypotheses"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.get_hypothesis\" (short name get_hypothesis): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "hypothesisId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "hypothesisId"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.get_hypothesis"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.list_actions\" (short name list_actions): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "investigationId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "investigationId"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.list_actions"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.get_event_log\" (short name get_event_log): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "investigationId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sinceSeq": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "untilSeq": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "investigationId"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.get_event_log"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.get_agent_prompt\" (short name get_agent_prompt): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "invocationId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "invocationId"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.get_agent_prompt"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.list_snapshots\" (short name list_snapshots): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "investigationId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "investigationId"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.list_snapshots"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.subscribe\" (short name subscribe): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "investigationId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "investigationId"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.subscribe"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.add_evidence\" (short name add_evidence): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "evidence": {
+          "anyOf": [
+            {
+              "properties": {
+                "body": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "type": {
+                  "const": "user_provided",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "title",
+                "body"
+              ],
+              "type": "object"
+            },
+            {
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "repoRef": {
+                  "type": "string"
+                },
+                "type": {
+                  "const": "code_reference",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "repoRef",
+                "path"
+              ],
+              "type": "object"
+            },
+            {
+              "properties": {
+                "payload": {},
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "investigationId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "investigationId",
+        "evidence"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.add_evidence"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.correct_evidence\" (short name correct_evidence): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "correction": {
+          "properties": {
+            "payloadPatch": {
+              "additionalProperties": {},
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "text",
+                    "image",
+                    "trace",
+                    "dashboard",
+                    "video"
+                  ],
+                  "type": "string"
+                },
+                "snippet": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "rationale": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "rationale"
+          ],
+          "type": "object"
+        },
+        "evidenceId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidenceId",
+        "correction"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.correct_evidence"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.invalidate_evidence\" (short name invalidate_evidence): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "evidenceId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidenceId",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.invalidate_evidence"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.invalidate_hypothesis\" (short name invalidate_hypothesis): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "hypothesisId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "hypothesisId",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.invalidate_hypothesis"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.add_correction\" (short name add_correction): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "correction": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "investigationId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "investigationId",
+        "correction"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.add_correction"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.create_snapshot\" (short name create_snapshot): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "investigationId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "investigationId",
+        "label"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.create_snapshot"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.fork\" (short name fork): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "fromSnapshotId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "investigationId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "investigationId",
+        "fromSnapshotId"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.fork"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.rerun_from_phase\" (short name rerun_from_phase): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "investigationId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "overridesYaml": {
+          "type": "string"
+        },
+        "phaseId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "investigationId",
+        "phaseId"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.rerun_from_phase"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.resume\" (short name resume): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "investigationId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "investigationId"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.resume"
+  },
+  {
+    "description": "Relay the Production Master hosted investigation API tool \"investigation.add_comment\" (short name add_comment): start, list, update, or inspect incident investigations and evidence over the public API. Auth is opaque bearer pass-through; this server holds no credentials and never runs model logic.",
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "body": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "investigationId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "investigationId",
+        "body"
+      ],
+      "type": "object"
+    },
+    "name": "investigation.add_comment"
+  }
+]
