@@ -25,6 +25,20 @@ The Streamable HTTP transport follows the MCP standard: MCP JSON-RPC messages ar
 
 The tool set covers driving Production Master investigations end to end; the exact tool names and their input/output schemas ship with the contract package and are listed by your client once connected.
 
+## Skills
+
+To a client speaking MCP revision **2026-07-28**, the server also serves the hosted service's **skills** through the MCP [Skills extension](https://modelcontextprotocol.io/extensions/skills/overview), on both transports. A client on 2025-11-25 sees exactly the tool-only surface it saw before.
+
+| Item | Value |
+|------|-------|
+| Source of truth | the hosted service's `GET /v1/mcp/skills`, fetched with **your** bearer each time it is needed; this server ships no skill text |
+| Methods | `skills/list`, `skills/get`, and `resources/read` for the files, under `skill://production-master/<skill>/…` |
+| Verification | every file's `sha256` and size are re-checked against its bytes before it is served; one mismatch refuses the whole catalog (`upstream_invalid_response`) |
+| Caching | per caller (keyed by a hash of the bearer, never shared between callers), for the response's `max-age` (at most 5 minutes), then revalidated with `If-None-Match`, which re-presents your bearer. Hosts are told `ttlMs: 300000`, `cacheScope: private` |
+| Failure | an error on `skills/list`, `skills/get` or `resources/read` carrying an `upstream_*` code (see [Troubleshooting](../troubleshooting.md#skills)), never an empty list. Tools keep working |
+
+In Claude Code (v2.1.331+, where MCP skills are in public beta; v2.1.332+ for the `/` menu entry) a skill appears as `<server>:<skill>`, where `<server>` is the name you gave this server in your MCP configuration — for example `production-master:<skill>` if you registered it as `production-master`.
+
 ## Configuration
 
 The server reads all configuration from the environment at runtime — it ships no baked-in credentials or endpoints.
@@ -42,4 +56,4 @@ Launch: `production-master-mcp` for stdio (default), `production-master-mcp --ht
 
 ## Scope
 
-This surface covers connecting to the server and calling its tools. Anything beyond that — how an investigation reasons, what data it reads — happens on the hosted service and is not controlled from this server.
+This surface covers connecting to the server, calling its tools, and reading the skills the hosted service publishes. Anything beyond that — how an investigation reasons, what data it reads — happens on the hosted service and is not controlled from this server.

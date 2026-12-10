@@ -102,16 +102,22 @@ function describeTransportError(error: unknown): string {
 /**
  * The one place this server talks to the hosted service. Every `/v1/*` call
  * goes through here so the pass-through-auth contract and the failure
- * taxonomy are stated once and cannot drift between the twenty tools.
+ * taxonomy are stated once and cannot drift between the callers: the twenty
+ * tools (through {@link requestUpstream}) and the skills feed.
+ *
+ * Answers the raw `Response` on a 2xx, and on a `304` when the caller asked
+ * for one with `allowNotModified` (a conditional `If-None-Match` request);
+ * every other outcome is already an {@link UpstreamFailure}.
  *
  * @param bearer the caller's own session token, forwarded verbatim and never
  *   stored, cached, logged, or echoed back (AD-23 §5)
  */
-export async function requestUpstream<T = unknown>(
+export async function fetchUpstream(
   bearer: string,
   path: string,
   init: RequestInit = {},
-): Promise<UpstreamResult<T>> {
+  options: { allowNotModified?: boolean } = {},
+): Promise<{ ok: true; response: Response } | UpstreamFailure> {
   // Resolved outside the try on purpose: an unset `PM_API_URL` is a
   // configuration fault, not a network fault, and must not be reported as
   // `upstream_unreachable`. It propagates as the explicit startup-style error
@@ -151,15 +157,30 @@ export async function requestUpstream<T = unknown>(
     };
   }
 
-  if (!res.ok) {
-    const detail = await detailFromResponse(res, bearer);
-    return {
-      ok: false,
-      status: res.status,
-      error: codeForStatus(res.status),
-      ...(detail ? { message: detail } : {}),
-    };
+  if (res.ok || (options.allowNotModified === true && res.status === 304)) {
+    return { ok: true, response: res };
   }
+  const detail = await detailFromResponse(res, bearer);
+  return {
+    ok: false,
+    status: res.status,
+    error: codeForStatus(res.status),
+    ...(detail ? { message: detail } : {}),
+  };
+}
+
+/**
+ * A JSON `/v1/*` call through {@link fetchUpstream}: the shape every tool
+ * uses.
+ */
+export async function requestUpstream<T = unknown>(
+  bearer: string,
+  path: string,
+  init: RequestInit = {},
+): Promise<UpstreamResult<T>> {
+  const fetched = await fetchUpstream(bearer, path, init);
+  if (!fetched.ok) return fetched;
+  const res = fetched.response;
 
   // A 204, or any 2xx with no body, is a legitimate empty *success* — the
   // one case where "nothing came back" is the honest answer rather than a

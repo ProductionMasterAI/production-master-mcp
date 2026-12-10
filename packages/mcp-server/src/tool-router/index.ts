@@ -8,6 +8,7 @@ import { getApiBaseUrl } from './config.js';
 import { requestUpstream, scrubToken, type UpstreamFailure } from './upstream.js';
 
 export {
+  fetchUpstream,
   requestUpstream,
   scrubToken,
   type UpstreamErrorCode,
@@ -15,6 +16,21 @@ export {
   type UpstreamResult,
 } from './upstream.js';
 export { getApiBaseUrl } from './config.js';
+export {
+  buildRelaySkillCatalog,
+  createSkillsFeed,
+  defaultSkillsFeed,
+  freshnessFrom,
+  SKILLS_BASE_URI,
+  SKILLS_FEED_MAX_FRESH_MS,
+  SKILLS_FEED_PATH,
+  SKILLS_FEED_SCHEMA_VERSION,
+  type RelaySkillCatalog,
+  type SkillFileContent,
+  type SkillsFeed,
+  type SkillsFeedOptions,
+  type SkillsFeedResult,
+} from './skills-feed.js';
 
 /**
  * Result of routing one `investigation.*` tool call.

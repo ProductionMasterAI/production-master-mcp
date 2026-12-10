@@ -8,6 +8,7 @@ import {
 } from '@modelcontextprotocol/server';
 import { scrubToken } from './tool-router/index.js';
 import { registerInvestigationTools, type ToolCallContext } from './register-tools.js';
+import { registerSkills } from './register-skills.js';
 import { getHttpPort, HTTP_HOST } from './config.js';
 import { PACKAGE_VERSION } from './version.js';
 
@@ -30,12 +31,18 @@ const INTERNAL_ERROR_BODY = JSON.stringify({
   id: null,
 });
 
-function buildServer(context: ToolCallContext): McpServer {
+/**
+ * One request's server. Skills are attached only for a 2026-07-28 request:
+ * the Skills extension needs that revision, and a 2025-era client's
+ * `initialize` must keep declaring exactly what it declared before.
+ */
+function buildServer(context: ToolCallContext, era: 'legacy' | 'modern'): McpServer {
   const server = new McpServer(
     { name: 'production-master-mcp', version: PACKAGE_VERSION },
     { capabilities: { tools: {} } },
   );
   registerInvestigationTools(server, context);
+  if (era === 'modern') registerSkills(server, { bearer: context.bearer });
   return server;
 }
 
@@ -46,7 +53,7 @@ function buildServer(context: ToolCallContext): McpServer {
  * own stateless fallback because that one always answers over SSE.
  */
 async function serveLegacy(request: Request, context: ToolCallContext): Promise<Response> {
-  const server = buildServer(context);
+  const server = buildServer(context, 'legacy');
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
@@ -70,7 +77,8 @@ async function serveLegacy(request: Request, context: ToolCallContext): Promise<
  *
  * Both protocol eras share the one tool registration: a 2026-07-28 request
  * (per-request `_meta` envelope, `server/discover`) goes to the SDK's
- * `createMcpHandler`, and a 2025-era request to {@link serveLegacy}.
+ * `createMcpHandler`, and a 2025-era request to {@link serveLegacy}. Only the
+ * 2026-07-28 path also serves skills, fetched with this request's bearer.
  */
 async function handleMcpPost(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const bearer = bearerFromHeader(req.headers.authorization);
@@ -92,7 +100,7 @@ async function handleMcpPost(req: IncomingMessage, res: ServerResponse): Promise
     console.error(`production-master-mcp: POST /mcp failed: ${scrubToken(message, bearer)}`);
   };
 
-  const modern = createMcpHandler(() => buildServer(context), {
+  const modern = createMcpHandler(({ era }) => buildServer(context, era), {
     legacy: 'reject',
     onerror: report,
   });
