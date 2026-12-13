@@ -20,6 +20,7 @@ import {
   startSkillsUpstream,
   type SkillsUpstream,
 } from './__fixtures__/skills-upstream.js';
+import { EXPECTED_RUN_DONE, startRunsUpstream, type RunsUpstream } from './__fixtures__/runs-upstream.js';
 
 const packageRoot = fileURLToPath(new URL('..', import.meta.url));
 const repoRoot = path.resolve(packageRoot, '..', '..');
@@ -371,6 +372,64 @@ describe('stdio transport (seam)', () => {
         expect(skillsUpstream.feedRequests()).toHaveLength(0);
       } finally {
         child.kill();
+      }
+    }, 30_000);
+  });
+
+  describe('investigation:// resources (seam)', () => {
+    let runsUpstream: RunsUpstream;
+
+    beforeAll(async () => {
+      runsUpstream = await startRunsUpstream();
+    });
+
+    afterAll(async () => {
+      await runsUpstream.close();
+    });
+
+    async function connectModern(bearer: string): Promise<ModernClient> {
+      const client = new ModernClient(
+        { name: 'resources-seam-client', version: '0.0.0' },
+        { versionNegotiation: { mode: { pin: '2026-07-28' } } },
+      );
+      await client.connect(
+        new ModernStdioClientTransport({
+          command: process.execPath,
+          args: [binPath],
+          env: { PATH: process.env.PATH ?? '', PM_SESSION_JWT: bearer, PM_API_URL: runsUpstream.url },
+        }),
+      );
+      return client;
+    }
+
+    it('lists both templates and reads a run and its report through the spawned binary', async () => {
+      const client = await connectModern('pat-stdio_resources');
+      try {
+        const { resourceTemplates } = await client.listResourceTemplates();
+        expect(resourceTemplates.map((t) => t.uriTemplate)).toEqual(
+          expect.arrayContaining(['investigation://{investigationId}', 'investigation://{investigationId}/report']),
+        );
+        const run = await client.readResource({ uri: 'investigation://run-done' });
+        expect(run.contents).toEqual([
+          { uri: 'investigation://run-done', mimeType: 'application/json', text: JSON.stringify(EXPECTED_RUN_DONE) },
+        ]);
+        const report = await client.readResource({ uri: 'investigation://run-done/report' });
+        expect(report.contents[0]).toMatchObject({ mimeType: 'text/markdown', text: expect.stringContaining('# Placeholder report') });
+        expect(runsUpstream.requests.map((r) => r.authorization)).toEqual(
+          Array(3).fill('Bearer pat-stdio_resources'),
+        );
+      } finally {
+        await client.close();
+      }
+    }, 30_000);
+
+    it('a missing run fails the read with a not-found error, never empty contents', async () => {
+      const client = await connectModern('pat-stdio_missing');
+      try {
+        const failure = await client.readResource({ uri: 'investigation://no-such-run' }).catch((e: unknown) => e);
+        expect(failure).toMatchObject({ code: -32602, message: expect.stringContaining('upstream_not_found') });
+      } finally {
+        await client.close();
       }
     }, 30_000);
   });

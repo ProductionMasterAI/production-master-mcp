@@ -39,6 +39,25 @@ To a client speaking MCP revision **2026-07-28**, the server also serves the hos
 
 In Claude Code (v2.1.331+, where MCP skills are in public beta; v2.1.332+ for the `/` menu entry) a skill appears as `<server>:<skill>`, where `<server>` is the name you gave this server in your MCP configuration — for example `production-master:<skill>` if you registered it as `production-master`.
 
+## Resources
+
+To a client speaking MCP revision **2026-07-28**, the server also serves two read-only **resource templates** for investigations, on both transports, under the `investigation://` URI scheme the hosted service uses everywhere. A client on 2025-11-25 sees no `resources` capability, exactly as before.
+
+| URI template | MIME | Content |
+|------|------|-------|
+| `investigation://{investigationId}` | `application/json` | where the investigation stands — `status`, `phase`, `verdict`, `done`, `awaitingDecision` — plus its first page of event-log lines (`events`, `cursor`, `hasMore`); the same JSON the hosted service's own MCP endpoint serves for this URI |
+| `investigation://{investigationId}/report` | `text/markdown` | the investigation's report |
+
+| Item | Value |
+|------|-------|
+| Source of truth | the hosted service's public run reads (`GET /v1/runs/{id}`, `/events`, `/report`), fetched with **your** bearer on every read; this server stores nothing |
+| Token | the hosted service answers these reads for a **personal access token** (over stdio, that is the value of `PM_SESSION_JWT`). A session token is refused upstream (`upstream_unauthorized`) |
+| Listing | templates only: `resources/list` names no investigation, so address one by its id |
+| Caching | none — hosts are told `ttlMs: 0`, `cacheScope: private`, because a run keeps moving |
+| Differences from the hosted endpoint | `consoleUrl` is always `null` (this server does not know where the web console is hosted). Errors carry this server's `upstream_*` codes, as its tool calls do |
+| Withheld data | without the `evidence:read` scope the run read carries `eventsWithheld: true` and no events, and a redacted report carries `_meta.evidenceWithheld: true` |
+| Failure | a JSON-RPC error, never empty contents (see [Troubleshooting](../troubleshooting.md#resources)) |
+
 ## Configuration
 
 The server reads all configuration from the environment at runtime — it ships no baked-in credentials or endpoints.
@@ -56,4 +75,4 @@ Launch: `production-master-mcp` for stdio (default), `production-master-mcp --ht
 
 ## Scope
 
-This surface covers connecting to the server, calling its tools, and reading the skills the hosted service publishes. Anything beyond that — how an investigation reasons, what data it reads — happens on the hosted service and is not controlled from this server.
+This surface covers connecting to the server, calling its tools, reading the skills the hosted service publishes, and reading investigations and their reports as resources. Anything beyond that — how an investigation reasons, what data it reads — happens on the hosted service and is not controlled from this server.
