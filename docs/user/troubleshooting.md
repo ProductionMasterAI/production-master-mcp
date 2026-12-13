@@ -101,6 +101,10 @@ For the Streamable HTTP transport the client posts to `<server-url>/mcp`. Verify
 
 **A Workflow agent could leave background shells and MCP server connections running after handing back its report — fixed in Claude Code 2.1.331.** This server's HTTP transport is unaffected either way: it builds a fresh, stateless connection per request and closes it when the request ends (see the 2.1.283 stateless-design note above), so there was nothing here for a leftover connection to keep alive. A `production-master` stdio subprocess started by a workflow agent is the case this fix actually targets; on 2.1.331+ it's terminated along with the rest of the workflow's background state instead of persisting after the report.
 
+**MCP tools could stay unavailable after a slow reply from a remote server — fixed in Claude Code 2.1.340.** A remote (Streamable HTTP) server that answered slowly once — for example while the hosted service was slow to respond to a relayed call — could leave its tools unavailable in that session afterwards. On 2.1.340+ the tools recover on the next request. If `production-master` tools vanished after one slow call and only a restart brought them back, update Claude Code; the server itself keeps no per-session state to recover from.
+
+**"Prompt is too long" stalls when an MCP server's tools were too large for one request — fixed in Claude Code 2.1.345.** This server's tool set is small, but its tool descriptions are enriched for description search; combined with many other servers' tools in one session, the total could exceed what fits in a single request, and the session stalled instead of continuing. On 2.1.345+ Claude Code handles that case without stalling.
+
 ### Claude replies "your message came through empty" right after a tool call
 
 Before Claude Code 2.1.268, Claude could occasionally reply that your message came
