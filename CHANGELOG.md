@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+- **Claude Code target bumped to 2.1.345** (from 2.1.336) in `.claude-code-version`.
+  The 2.1.337–2.1.345 releases were reviewed for compatibility only; this pin
+  does not represent a live transport-validation run, and no server code
+  changes were needed (neither transport, nor the served-skills surface,
+  changes). Two client-side fixes that match this server's real usage are
+  documented under [Connectivity](docs/user/troubleshooting.md#connectivity):
+  **2.1.340**'s fix for MCP tools staying unavailable after a slow reply from
+  a remote server (the Streamable HTTP transport's case), and **2.1.345**'s fix
+  for "Prompt is too long" stalls when an MCP server's tools are too large for
+  one request. Also reviewed, no action: 2.1.337 adds `built_in` to the MCP
+  server details passed to hooks; 2.1.341 changes how MCP sign-in picks its
+  local port (`--callback-port`) and stops repeat sign-in prompts for remote
+  servers shared by several sessions (this server uses bearer pass-through, not
+  MCP sign-in); 2.1.345 stops MCP servers being skipped for up to 15 minutes
+  after settings are corrected and no longer ends an unrelated program when a
+  local MCP server is stopped.
+
 - **Served skills (2026-07-28 clients):** both transports now serve the hosted service's skills over the MCP Skills extension, fetched per request from `GET /v1/mcp/skills` with the caller's bearer, every file's `sha256`/size re-verified, cached per caller for at most `max-age` (revalidated with `ETag`). Failures surface as `upstream_*` errors on `skills/list`, never an empty list; 2025-11-25 clients' `initialize` and `tools/list` are unchanged. No skill text ships in this package.
 
 - **MCP SDK v2:** `packages/mcp-server` moves from `@modelcontextprotocol/sdk` 1.32 to `@modelcontextprotocol/server` 2.5 (with `@modelcontextprotocol/node`); both transports now also serve `2026-07-28` clients, and the tool surface 2025-11-25 clients see is byte-for-byte unchanged (snapshot-tested over HTTP and stdio). An unknown tool name now fails as a JSON-RPC `-32602` error instead of an `isError` result, and `startStdioServer()` resolves to the SDK's stdio handle instead of an `McpServer`.
