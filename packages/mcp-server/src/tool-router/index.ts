@@ -17,6 +17,17 @@ export {
 } from './upstream.js';
 export { getApiBaseUrl } from './config.js';
 export {
+  INVESTIGATION_EVENTS_PAGE,
+  INVESTIGATION_REPORT_URI_TEMPLATE,
+  INVESTIGATION_URI_TEMPLATE,
+  investigationIdFrom,
+  readInvestigation,
+  readInvestigationReport,
+  REPORT_NOT_READY,
+  type ResourceReadFailure,
+  type ResourceReadResult,
+} from './investigation-resources.js';
+export {
   buildRelaySkillCatalog,
   createSkillsFeed,
   defaultSkillsFeed,

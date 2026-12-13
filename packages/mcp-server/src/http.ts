@@ -9,6 +9,7 @@ import {
 import { scrubToken } from './tool-router/index.js';
 import { registerInvestigationTools, type ToolCallContext } from './register-tools.js';
 import { registerSkills } from './register-skills.js';
+import { registerInvestigationResources } from './register-resources.js';
 import { getHttpPort, HTTP_HOST } from './config.js';
 import { PACKAGE_VERSION } from './version.js';
 
@@ -32,9 +33,10 @@ const INTERNAL_ERROR_BODY = JSON.stringify({
 });
 
 /**
- * One request's server. Skills are attached only for a 2026-07-28 request:
- * the Skills extension needs that revision, and a 2025-era client's
- * `initialize` must keep declaring exactly what it declared before.
+ * One request's server. Skills and the `investigation://` resources are
+ * attached only for a 2026-07-28 request: the Skills extension needs that
+ * revision, and a 2025-era client's `initialize` must keep declaring exactly
+ * what it declared before.
  */
 function buildServer(context: ToolCallContext, era: 'legacy' | 'modern'): McpServer {
   const server = new McpServer(
@@ -42,7 +44,10 @@ function buildServer(context: ToolCallContext, era: 'legacy' | 'modern'): McpSer
     { capabilities: { tools: {} } },
   );
   registerInvestigationTools(server, context);
-  if (era === 'modern') registerSkills(server, { bearer: context.bearer });
+  if (era === 'modern') {
+    registerSkills(server, { bearer: context.bearer });
+    registerInvestigationResources(server, { bearer: context.bearer });
+  }
   return server;
 }
 

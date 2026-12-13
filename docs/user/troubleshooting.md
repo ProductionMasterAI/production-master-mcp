@@ -160,6 +160,22 @@ Failures are reported as a JSON-RPC error whose `data` carries the same `error` 
 
 The catalog is cached per caller for at most five minutes, so a skill the hosted service just changed can take that long to appear.
 
+## Resources
+
+To clients on MCP revision 2026-07-28 the server also serves `investigation://{id}` and `investigation://{id}/report` (see [Reference → Resources](reference/commands.md#resources)). Every read goes to the hosted service with your bearer; a failed read is a JSON-RPC error, never empty contents.
+
+| Error | Means | What to do |
+|---|---|---|
+| not found (`-32602`), message `upstream_not_found` | No investigation with that id is visible to your token. The hosted service answers a missing run, another organization's run and a colleague's private run the same way. | Check the id, and that the token belongs to the right organization. |
+| `report_not_ready` (`retryable: true`) | The investigation has not produced a report yet. | Read `investigation://{id}` until `done` is `true`, then read the report again. |
+| `upstream_unauthorized` | The hosted service rejected your bearer for the run read (HTTP 401). These reads need a personal access token; a session token is refused here. | Use a personal access token from the console, or mint a fresh one. |
+| `upstream_forbidden` with `requiredScope` | Your token lacks the scope named, e.g. `reports:read` for a report. | Mint a token that includes that scope. |
+| `upstream_failed` with `status: 503` (`retryable: true`) | The hosted service could not check your token right now. | Retry shortly. |
+| `upstream_unreachable` | The server could not reach `PM_API_URL` at all. | Check `PM_API_URL` and network egress. |
+| `relay_error` | The server itself failed during the read. | Report it with the `message`. |
+
+`eventsWithheld: true` in a run read is not an error: your token lacks `evidence:read`, so the event-log lines are left out rather than returned as an empty list.
+
 ## Node version
 
 The server targets **Node.js 22** (pinned in `.nvmrc`). If the server fails to start — especially over stdio, where your client launches it via `npx` — confirm Node 22 is installed and on `PATH`. Run `node --version`; if it isn't 22, `nvm use` in the repo or install Node 22.

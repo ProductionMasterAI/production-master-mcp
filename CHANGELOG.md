@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+- **Investigation resources (2026-07-28 clients):** both transports now serve two read-only resource templates, `investigation://{investigationId}` (`application/json`: where the run stands plus its first page of event-log lines, the same JSON the hosted service's own MCP endpoint serves for that URI, except `consoleUrl`, which is always `null` here) and `investigation://{investigationId}/report` (`text/markdown`). Each read goes to the hosted service's public run reads with the caller's bearer, which must be a personal access token. A failed read is a JSON-RPC error carrying an `upstream_*` code, a missing run is a resource-not-found error, and a report not produced yet is `report_not_ready`, never empty contents. 2025-11-25 clients' `initialize` and `tools/list` are unchanged.
+
 - **Claude Code target bumped to 2.1.345** (from 2.1.336) in `.claude-code-version`.
   The 2.1.337–2.1.345 releases were reviewed for compatibility only; this pin
   does not represent a live transport-validation run, and no server code

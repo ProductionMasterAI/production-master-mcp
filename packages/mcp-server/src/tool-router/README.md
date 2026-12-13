@@ -9,6 +9,12 @@ It also fetches the hosted service's skills feed (`skills-feed.ts`, `GET /v1/mcp
 with the caller's bearer, verifies every file's digest and size, and caches the result
 per caller; `../register-skills.ts` serves it over the MCP Skills extension.
 
+And it reads the two `investigation://` resources (`investigation-resources.ts`) from the
+hosted service's public run reads (`GET /v1/runs/{id}`, `/events`, `/report`) with the
+caller's bearer, answering with the same JSON and markdown the hosted service's own MCP
+endpoint serves for those URIs; `../register-resources.ts` registers them as resource
+templates.
+
 It makes no authorization decisions of its own — the hosted service is the sole authority
 on identity and scope — and it never stores, logs, or echoes back the forwarded token.
 
