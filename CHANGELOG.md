@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Cursor 3.11 (+2026-12-07 / desktop 3.34.14):** desktop pin **3.33.23 → 3.34.14** (download API 2026-12-13); `changelog_date` **2026-11-06 → 2026-12-07**; `cli_changelog_date` **2026-11-19 → 2026-12-05**. Feature pin **3.11**. Document **Multiplayer Agents** — register this server as team/environment MCP for shared-surface steering (personal MCP/skills no longer load). Cursor-only.
 - **Investigation resources (2026-07-28 clients):** both transports now serve two read-only resource templates, `investigation://{investigationId}` (`application/json`: where the run stands plus its first page of event-log lines, the same JSON the hosted service's own MCP endpoint serves for that URI, except `consoleUrl`, which is always `null` here) and `investigation://{investigationId}/report` (`text/markdown`). Each read goes to the hosted service's public run reads with the caller's bearer, which must be a personal access token. A failed read is a JSON-RPC error carrying an `upstream_*` code, a missing run is a resource-not-found error, and a report not produced yet is `report_not_ready`, never empty contents. 2025-11-25 clients' `initialize` and `tools/list` are unchanged.
 
+- **Claude Code target bumped to 2.1.358** (from 2.1.345) in `.claude-code-version`.
+  The 2.1.346–2.1.358 releases were reviewed for compatibility only; this pin
+  does not represent a live transport-validation run, and no server code changes
+  were needed. Client-side fixes that help users of the Streamable HTTP
+  transport, with no action here: tools are kept after a short network loss
+  (2.1.348), Claude Code reconnects after a server restart, and a tool call no
+  longer fails when only the notification stream dropped (2.1.353). Also
+  reviewed, no action: permission rules on a single MCP tool parameter (2.1.352),
+  the removed experimental XAA sign-in (2.1.352; this server uses bearer
+  pass-through), and `mcp_tool` hook retries (2.1.354).
+
 - **Claude Code target bumped to 2.1.345** (from 2.1.336) in `.claude-code-version`.
   The 2.1.337–2.1.345 releases were reviewed for compatibility only; this pin
   does not represent a live transport-validation run, and no server code
